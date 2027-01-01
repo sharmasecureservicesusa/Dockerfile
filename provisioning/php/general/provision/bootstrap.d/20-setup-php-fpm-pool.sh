@@ -25,6 +25,17 @@ go-replace --mode=lineinfile --regex \
     -s '^[\s;]*listen.allowed_clients[\s]*='        -r ";listen.allowed_clients" \
     -- /opt/docker/etc/php/fpm/pool.d/application.conf
 
+# docker.conf of the official image comes after php-fpm.conf and application.conf and sends the error log and the
+# access log of PHP-FPM to its own stderr: to /docker.stderr and /docker.stdout instead, like the other services, so
+# that LOG_STDERR and LOG_STDOUT apply. The master process opens both as root, so the errors of PHP scripts that a
+# worker may not write to /docker.stderr itself reach that file through the master too.
+if [[ -f /opt/docker/etc/php/fpm/pool.d/docker.conf ]]; then
+    go-replace --mode=line --regex \
+        -s '^[\s]*error_log[\s]*='  -r 'error_log = /docker.stderr' \
+        -s '^[\s]*access.log[\s]*=' -r 'access.log = /docker.stdout' \
+        -- /opt/docker/etc/php/fpm/pool.d/docker.conf
+fi
+
 # Fix user setting
 go-replace --mode=line --regex \
     -s '^[\s;]*user[\s]*='  -r "user = $APPLICATION_USER" \
@@ -32,14 +43,7 @@ go-replace --mode=line --regex \
     --path=/opt/docker/etc/php/fpm/ \
     --path-pattern='*.conf'
 
-if [[ "$PHP_CLEAR_ENV_AVAILABLE" -eq 1 ]]; then
-    # Clear env setting available, disable clearing of environment variables
-    go-replace --mode=lineinfile --regex \
-        -s '^[\s;]*clear_env[\s]*='                        -r 'clear_env = no' \
-        -- /opt/docker/etc/php/fpm/pool.d/application.conf
-    rm -f /opt/docker/bin/service.d/php-fpm.d/11-clear-env.sh
-else
-    # Append clear env workaround in php-fpm pool (old php-fpm versions)
-    echo ';#CLEAR_ENV_WORKAROUND#' >> /opt/docker/etc/php/fpm/pool.d/application.conf
-
-fi
+# Keep the environment variables of the container for PHP
+go-replace --mode=lineinfile --regex \
+    -s '^[\s;]*clear_env[\s]*='                        -r 'clear_env = no' \
+    -- /opt/docker/etc/php/fpm/pool.d/application.conf

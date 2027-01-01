@@ -1,133 +1,34 @@
 ---
-
-dockerPath: 'docker'
-templatePath: 'template'
-provisionPath: 'provisioning'
-imagePath: 'documentation/docs/resources/images/'
-baselayoutPath: 'baselayout'
-testinfraPath: 'tests/testinfra'
-serverspecPath: 'tests/serverspec'
-testDockerfilePath: 'tests/dockerfile'
-blacklistFile: 'BLACKLIST'
+# Settings of ci/console generate:github-ci and generate:readme-banner
 
 docker:
-  imagePrefix: 'webdevops'
-  autoLatestTag: 'ubuntu-18.04'
-  pathRegex: '/(?P<image>[^/]+)/(?P<tag>[^/]+)/Dockerfile$'
-  autoPull: True
-  autoPullBlacklist: '^webdevops/.*'
+  # The tag that is also published as latest, e.g. 'ubuntu-22.04'; ~ for none. The images with such a tag,
+  # bootstrap, base and base-app, are no longer built; the PHP images have no latest tag.
+  autoLatestTag: ~
+  # Deprecated image names that the CI also publishes an image under, only for the tags listed here.
+  # webdevops/php-official is webdevops/php and gets no new tags, see docs/discontinued-images.md.
+  aliases:
+    php-official:
+      image: 'php'
+      tags: ['8.2', '8.2-alpine', '8.3', '8.3-alpine', '8.4', '8.4-alpine', '8.5', '8.5-alpine']
 
-
-graph:
-    label: 'Webdevops Images\n%s'
-
-
+# Settings of the image tests (ci/console test:image), per image tag
 dockerTest:
-  toolImages:
-    - '/bootstrap'
-    - '/ansible'
-    - '/liquibase'
-    - '/certbot'
-
-  serverspec:
-    specPath: 'spec/docker/%s_spec.rb'
-
-  dockerfile:
-    '/varnish':
-      - 'ENV VARNISH_BACKEND_HOST webdevops.io'
-
   configuration:
     imageConfigurationRegex: ':(?P<OS_FAMILY>alpine|debian|ubuntu|centos)-?(?P<OS_VERSION>[^-]+)?'
     default:
       OS_FAMILY: 'ubuntu'
-      OS_VERSION: '18.04'
+      OS_VERSION: '22.04'
     image:
-      ':centos':
-        OS_FAMILY: 'redhat'
-      ':alpine':
-        OS_FAMILY: 'alpine'
-        OS_VERSION: '3'
-      ':ubuntu-12.04':
-        PHP_REDIS: '0'
-        PHP_APCU: '0'
-      ':debian-7':
-        PHP_REDIS: '0'
-        PHP_APCU: '0'
-      ':centos-7-php56':
-        PHP_APCU: '0'
-        PHP_REDIS: '0'
       'php[^:]*:[0-9].[0-9]-alpine$':
         OS_FAMILY: 'alpine'
         OS_VERSION: '3'
         PHP_OFFICIAL: '1'
-      'php[^:]*:5.6$':
+      'php[^:]*:8.(0|1|2|3|4|5)':
         OS_FAMILY: 'debian'
-        OS_VERSION: '9'
+        OS_VERSION: '12'
         PHP_OFFICIAL: '1'
-      'php[^:]*:7.0$':
+      'php[^:]*:8.6$':
         OS_FAMILY: 'debian'
-        OS_VERSION: '9'
+        OS_VERSION: '13'
         PHP_OFFICIAL: '1'
-      'php[^:]*:[0-9]':
-        OS_FAMILY: 'debian'
-        OS_VERSION: '10'
-        PHP_OFFICIAL: '1'
-      '/liquibase':
-        OS_FAMILY: 'alpine'
-        OS_VERSION: '3'
-      '/certbot':
-        OS_FAMILY: 'alpine'
-        OS_VERSION: '3'
-      '/sphinx':
-        OS_FAMILY: 'alpine'
-        OS_VERSION: '3'
-      '/varnish':
-        OS_FAMILY: 'alpine'
-        OS_VERSION: '3'
-      '/samson-deployment':
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:3':
-        SOLR_VERSION: '4.10.4'
-        OS_FAMILY: 'arch'
-        OS_VERSION: ''
-      '/typo3-solr:4':
-        SOLR_VERSION: '4.10.4'
-        OS_FAMILY: 'arch'
-        OS_VERSION: ''
-      '/typo3-solr:5':
-        SOLR_VERSION: '4.10.4'
-        OS_FAMILY: 'arch'
-        OS_VERSION: ''
-      '/typo3-solr:6.0':
-        SOLR_VERSION: '6.3.0'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:6.1':
-        SOLR_VERSION: '6.3.0'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:6.5':
-        SOLR_VERSION: '6.6.2'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:7.0':
-        SOLR_VERSION: '6.3.0'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:7.5':
-        SOLR_VERSION: '6.6.2'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:8.0':
-        SOLR_VERSION: '6.6.2'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:8.1':
-        SOLR_VERSION: '6.6.3'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
-      '/typo3-solr:latest':
-        SOLR_VERSION: '6.6.3'
-        OS_FAMILY: 'debian'
-        OS_VERSION: '9'
